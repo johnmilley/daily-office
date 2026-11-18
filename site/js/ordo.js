@@ -32,6 +32,7 @@ const crTitle = 0, crDate = 1, crType = 2, crCollect = 3,
 var settings = {opriest: false, country: 'ENG', co_prayer: false,
     fontsize: 20, m_dm: false, e_dm: false, c_dm: false,
     ca_latin: false, c_time: 9, eve_time: 6, pb: false ,cal_show: false,
+    kjv: false, book_layout: false,
     lastMessageRequest: "", lastMessageDate: "0000-00-00", lastMessage: ""};
 
 getSettingsFromCookies(true);
@@ -170,6 +171,13 @@ function showDivs(divsToShow){
         let element = document.getElementById(div);
         element.style.display = 'block';
     }
+    // The titles sit above the office text, so that print can set the text alone in columns
+    document.getElementById("officeTitle").style.display = divsToShow.includes("office") ? "block" : "none";
+    document.getElementById("complineHeading").style.display = divsToShow.includes("compline") ? "block" : "none";
+    // The office and Compline are the views laid out as pages
+    const isOffice = divsToShow.includes("office") || divsToShow.includes("compline");
+    document.documentElement.dataset.view = isOffice ? "office" : "other";
+    updateBookPager(true);
 }
 
 function showButton(button, show=true){
@@ -303,6 +311,115 @@ function checkSettings(){
     checkDMSetting();
     checkCalShowSetting();
     showCommonwealthOption();
+    checkLayoutSetting();
+}
+
+/*----------------TWO-COLUMN PAGE LAYOUT------------------------*/
+const bookWidth = window.matchMedia("(min-width: 900px)");
+var bookPage = 0, bookPrinting = false;
+
+function checkLayoutSetting() {
+    const useBook = bookPrinting || (settings.book_layout && bookWidth.matches);
+    document.documentElement.classList.toggle("book-flow", useBook);
+    updateBookPager();
+}
+
+function bookIsPaged() {
+    const root = document.documentElement;
+    return !bookPrinting && root.classList.contains("book-flow") && root.dataset.view == "office";
+}
+
+function updateBookPager(reset = false) {
+    const pager = document.getElementById("bookPager");
+    const container = document.getElementById("container");
+    if (!pager || !container) return;
+    if (!bookIsPaged()) {
+        container.style.transform = "";
+        pager.classList.add("hidden");
+        return;
+    }
+    pager.classList.remove("hidden");
+    // One screen is two columns, so a page turn moves by the width plus one column gap
+    const step = container.clientWidth + parseFloat(getComputedStyle(container).columnGap);
+    const pages = Math.max(1, Math.ceil((container.scrollWidth + 1) / step));
+    bookPage = reset ? 0 : Math.min(bookPage, pages - 1);
+    container.style.transform = bookPage ? "translateX(" + (-bookPage * step) + "px)" : "";
+    document.getElementById("bookPageLabel").textContent = "Page " + (bookPage + 1) + " of " + pages;
+    document.getElementById("bookPrev").disabled = bookPage == 0;
+    document.getElementById("bookNext").disabled = bookPage == pages - 1;
+}
+
+function goToBookPage(page) {
+    bookPage = Math.max(0, page);
+    updateBookPager();
+}
+
+function turnBookPage(direction) {
+    goToBookPage(bookPage + direction);
+}
+
+bookWidth.addEventListener("change", checkLayoutSetting);
+window.addEventListener("resize", () => updateBookPager());
+window.addEventListener("beforeprint", () => { bookPrinting = true; checkLayoutSetting(); });
+window.addEventListener("afterprint", () => { bookPrinting = false; checkLayoutSetting(); });
+
+document.addEventListener("keydown", (e) => {
+    if (!bookIsPaged() || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!document.getElementById("printOverlay").classList.contains("hidden")) return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const forward = ["ArrowRight", "PageDown", " "].includes(e.key);
+    const back = ["ArrowLeft", "PageUp"].includes(e.key);
+    if (e.key == "Home") { e.preventDefault(); goToBookPage(0); }
+    if (forward || back) { e.preventDefault(); turnBookPage(forward ? 1 : -1); }
+});
+
+var bookWheelAt = 0, bookTouchX = null;
+document.addEventListener("wheel", (e) => {
+    if (!bookIsPaged() || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 20) return;
+    const now = Date.now();
+    if (now - bookWheelAt < 350) return;
+    bookWheelAt = now;
+    turnBookPage((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) > 0 ? 1 : -1);
+}, { passive: true });
+document.addEventListener("touchstart", (e) => { bookTouchX = e.touches[0].clientX; }, { passive: true });
+document.addEventListener("touchend", (e) => {
+    if (!bookIsPaged() || bookTouchX === null) return;
+    const moved = e.changedTouches[0].clientX - bookTouchX;
+    bookTouchX = null;
+    if (Math.abs(moved) > 50) turnBookPage(moved < 0 ? 1 : -1);
+}, { passive: true });
+// Switching a tab (e.g. Te Deum / Benedicite) can change the number of pages
+document.addEventListener("click", (e) => {
+    if (e.target.closest("ul.nav-tabs")) setTimeout(() => updateBookPager(), 0);
+});
+
+/*----------------BIBLE TRANSLATION------------------------*/
+function setBibleVersion(useKjv) {
+    settings.kjv = useKjv;
+    document.getElementById("kjv").checked = useKjv;
+    setCookie("kjv");
+    applyBibleVersion();
+}
+
+function applyBibleVersion() {
+    const render = () => {
+        if (ourOffice != "c") {
+            doLesson(1, "FirstLesson");
+            doLesson(2, "SecondLesson");
+        }
+        updateBookPager();
+    };
+    if (settings.kjv && typeof lessonTextKJV === "undefined") {
+        // The KJV text is only downloaded for readers who choose it
+        const script = document.createElement("script");
+        script.src = "jsdata/lessonTextKJV.js";
+        script.onload = render;
+        script.onerror = () => { settings.kjv = false; document.getElementById("kjv").checked = false; setCookie("kjv"); render(); };
+        document.head.appendChild(script);
+    }
+    else {
+        render();
+    }
 }
 
 function checkDMSetting() {
@@ -362,6 +479,7 @@ function doSetting(item,type){
     }
     setCookie(item);
     checkSettings();
+    if (item == 'kjv') {applyBibleVersion();}
 }
 
 function checkTextsizeSetting() {

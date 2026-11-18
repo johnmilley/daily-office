@@ -23,7 +23,10 @@ This copy differs from the live site in two ways:
    Sundays and Solemnities).
 5. **Collapsible sections & PDF export.** Each section of the office folds up behind its
    caption; the PDF button in the toolbar lays the page out for print (browser
-   "Save as PDF"), optionally appending chosen hymns.
+   "Save as PDF"), optionally appending chosen hymns. The same two-column layout is available
+   on screen under Settings > Reading.
+6. **King James Version.** A switch above each lesson (also in Settings) replaces the RSVCE
+   with the public-domain KJV, including the Apocrypha (`site/jsdata/lessonTextKJV.js`).
 
 > ⚠️ **Keep this repository private.** The embedded lesson text is RSVCE, which is copyrighted
 > (© National Council of the Churches of Christ). This copy is for personal, local use only —
@@ -53,6 +56,7 @@ It's a static site — no build step, no server-side code. Either:
 | `site/js/officeFunctions.js` | Office rendering (`doLesson()` was modified to inline the text) |
 | `site/css/styles.css` | Theming — redesigned light/dark palette + settings |
 | `fetch_rsvce.js` | **Build tool** — scrapes & parses the RSVCE text into `lessonText.js` |
+| `build_kjv.js` | **Build tool** — builds `lessonTextKJV.js` from the eBible.org KJV USFM files |
 
 ## Regenerating the lesson text
 

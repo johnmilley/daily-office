@@ -40,15 +40,12 @@ function decodeEntities(s){
 }
 
 function parsePassage(html){
-  let s = html.indexOf('<div class="passage-text"');
-  if(s<0) return null;
-  let region = html.slice(s);
-  // Cut only at the trailing footnotes/crossrefs/publisher block (which follows ALL passage-content
-  // blocks). Do NOT cut at passage-scroller: for compound refs (e.g. "Job 4:1; 5:6-100") a scroller
-  // sits BETWEEN the two passage-content blocks, so cutting there would drop the second range.
-  for(const marker of ['<div class="footnotes"','<div class="crossrefs"','<div class="publisher-info','<!--END']){
-    let i=region.indexOf(marker); if(i>0) region=region.slice(0,i);
-  }
+  // A compound ref (e.g. "Job 4:1; 5:6-100") arrives as one passage-content block per range, with
+  // page furniture between them. Take each block alone, up to its own footnotes or scroller.
+  const blocks = html.split(/<div class=['"]passage-content\b/).slice(1)
+    .map(b => b.slice(b.indexOf(">") + 1).split(/<div class=['"](?:footnotes|crossrefs|publisher-info|passage-scroller)\b|<!--END/)[0]);
+  if(!blocks.length) return null;
+  let region = blocks.join("</p>");
   region = region.replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/g,"");                                   // drop editorial headings
   region = region.replace(/<span[^>]*small-caps[^>]*>([\s\S]*?)<\/span>/g,(m,x)=>S0+x+S1);           // small-caps LORD
   region = region.replace(/<sup[^>]*class="[^"]*versenum[^"]*"[^>]*>\s*([0-9A-Za-z\-–,\s]*?)\s*<\/sup>/g,(m,n)=>V0+n.trim()+V1); // verse # (before removing other sups)

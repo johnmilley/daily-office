@@ -1155,46 +1155,201 @@ div.printactions button.printcancel {
   color: var(--font-color);
 }
 
+/* --- Bible translation switch (above each lesson) --- */
+div.versionswitch {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  margin: 0.3em 0 0.1em;
+  break-after: avoid;
+}
+div.versionswitch button {
+  font-family: Georgia, 'Times New Roman', Times, serif;
+  font-size: 0.72em;
+  letter-spacing: 0.05em;
+  min-height: 28px;
+  padding: 2px 12px;
+  color: var(--sub-color);
+  background-color: var(--surface-color);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+div.versionswitch button + button { border-left: none; }
+div.versionswitch button[aria-pressed="true"] {
+  color: #ffffff;
+  background-color: var(--principal-color);
+  border-color: var(--principal-color);
+}
+[data-theme="dark"] div.versionswitch button[aria-pressed="true"] { color: #141210; }
+
 /* Print-only appendix of chosen hymns */
 div#printHymns { display: none; }
 
-/* --- Print / PDF layout --- */
+/* ============================================================
+   PAGE FLOW — where a page or column may break.
+   These only take effect when content is fragmented, so they
+   serve the printed page and the two-column screen layout alike.
+   ============================================================ */
+/* A heading or lead-in never ends a column */
+h1, h2, h3, h4, .caption, p.speaker, p.lessonintro,
+p.rubric, p.rubric-noborder, p.antiphon1, p.hymnlatin,
+div#liturgicalDay, div#officeTitle, div#complineHeading { break-after: avoid; }
+p.lessonintro.lessonend { break-after: auto; break-before: avoid; }
+/* Verses, prayers and exchanges stay whole */
+p.psalm, p.gloria, p.collect, p.hymnverse, tr { break-inside: avoid; }
+/* The Gloria stays with the end of its psalm */
+p.psalm + p.gloria, p.gloria + p.gloria { break-before: avoid; }
+/* Short responsories and fixed prayers stay on one page where they fit */
+div#office table, div#compline table,
+div#LordsPrayer, div#LesserLitany, div#complineChapter { break-inside: avoid; }
+/* Lessons may flow across a break, but never leave a stray line behind */
+p.reading { orphans: 3; widows: 3; }
+
+/* ============================================================
+   BOOK LAYOUT — the compact setting shared by print and the
+   two-column screen option
+   ============================================================ */
+html.book-flow p { margin-block-start: 0.32em; margin-block-end: 0.32em; margin-right: 0; }
+html.book-flow caption,
+html.book-flow .caption { font-size: 1.08em; margin: 0.85em 0 0.2em; padding-top: 0.35em; }
+html.book-flow h2.caption { font-size: 1.2em; }
+html.book-flow h4.caption { font-size: 0.98em; margin-top: 0.6em; padding-top: 0; }
+html.book-flow div#officeTitle h1,
+html.book-flow div#complineHeading h1 { font-size: 1.7em; margin: 0.2em 0; padding: 0.12em 0; }
+html.book-flow p.liturgicalDay { margin: 0.1em 0; }
+html.book-flow p.psalm { margin-left: 1.5em; line-height: 1.32; }
+html.book-flow p.psalm span.pNumber { margin-left: -1.9em; padding-right: 0.6em; }
+html.book-flow p.gloria { margin-left: 1.5em; line-height: 1.32; }
+html.book-flow p.collect { margin-left: 0; line-height: 1.36; }
+html.book-flow p.rubric { padding-top: 0.3em; }
+html.book-flow .speaker { width: 4.4em; padding-right: 0.5em; }
+html.book-flow p.speaker { width: auto; margin-bottom: 0; }
+html.book-flow td { padding-top: 0.08em; padding-bottom: 0.08em; line-height: 1.32; }
+html.book-flow tr.lineabove > td { padding-top: 0.35em; }
+html.book-flow td.inset { padding-left: 1em; }
+html.book-flow p.lessonintro { font-size: 0.98em; margin-left: 0; }
+html.book-flow div.lessonbody { margin: 0.2em 0; padding: 0; }
+/* Lessons set as book prose: indented paragraphs, no gaps */
+html.book-flow p.reading { margin: 0; line-height: 1.38; }
+html.book-flow p.reading:not(.poetry) + p.reading:not(.poetry) { text-indent: 1.3em; }
+html.book-flow p.reading.poetry { margin: 0.3em 0 0.3em 0.3em; }
+html.book-flow p.hymnverse { max-width: none; margin: 0.5em 0; line-height: 1.32; }
+html.book-flow .container--tabs .tab-content>.tab-pane.active { padding: 0; padding-top: 0.2em; }
+
+/* --- Page controls for the two-column screen layout --- */
+div#bookPager {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  color: var(--sub-color);
+  background-color: var(--bg-color);
+  font-size: 15px;
+}
+div#bookPager.hidden { display: none; }
+div#bookPager button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 36px;
+  color: var(--principal-color);
+  background-color: transparent;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+div#bookPager button:disabled { opacity: 0.35; cursor: default; }
+span#bookPageLabel { min-width: 8em; text-align: center; font-variant-numeric: tabular-nums; }
+
+@media screen {
+  html.book-flow[data-view="office"],
+  html.book-flow[data-view="office"] body {
+    height: 100%;
+    overflow: hidden;
+  }
+  html.book-flow[data-view="office"] body { margin: 0; padding: 0; }
+  html.book-flow[data-view="office"] nav.main-nav { margin: 0; width: 100%; }
+  /* The window onto the current page: it hides the columns of the other pages */
+  html.book-flow[data-view="office"] div#bookViewport {
+    width: min(1360px, calc(100vw - 72px));
+    height: calc(100vh - 46px - 18px - 48px);
+    height: calc(100dvh - 46px - 18px - 48px);
+    margin: 18px auto 0;
+    overflow: hidden;
+    overflow: clip;
+  }
+  html.book-flow[data-view="office"] div#container {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    column-count: 2;
+    column-gap: 56px;
+    column-rule: 1px solid var(--border-color);
+    column-fill: auto;
+    transition: transform .22s ease;
+  }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  html.book-flow[data-view="office"] div#container { transition: none; }
+}
+
+/* --- Print / PDF --- */
+@page {
+  margin: 13mm 12mm 15mm;
+  @bottom-center {
+    content: counter(page);
+    font-family: Georgia, 'Times New Roman', Times, serif;
+    font-size: 9pt;
+    color: #5e5a54;
+  }
+}
 @media print {
   /* force the light palette even if dark mode is on */
   :root, [data-theme="dark"], [data-theme="light"] {
-    --font-color: #1a1816;
-    --sub-color: #5e5a54;
-    --principal-color: #7a6030;
-    --rubric-color: #8b3326;
+    --font-color: #141210;
+    --sub-color: #4a4640;
+    --principal-color: #6b2035;
+    --subhead-color: #6b2035;
+    --heading-color: #6b2035;
+    --rubric-color: #a51c1c;
     --bg-color: #ffffff;
     --surface-color: #ffffff;
     --bg-softcolor: #ffffff;
-    --border-color: #dddad4;
+    --border-color: #cfcbc4;
     --gold: #9a7c38;
-    --gold-soft: rgba(154,124,56,0.3);
+    --gold-soft: rgba(154,124,56,0.45);
     --shadow: none;
   }
   nav.main-nav,
   div#printOverlay,
+  div#bookPager,
+  div.versionswitch,
   button.psalmClose,
   button.psalmbutton,
   ul.nav-tabs {
     display: none !important;
   }
-  body { margin: 0; padding: 0; font-size: 13px; }
-  div#container { width: auto; max-width: 100%; }
-  .container--tabs .tab-content>.tab-pane.active { padding-top: 0; }
-  /* Keep headings with the content that follows */
-  h1, h2.caption, h3.caption, h4.caption { break-after: avoid; }
-  /* Prevent single lines stranded top/bottom of a page */
-  p { orphans: 3; widows: 3; }
-  /* Psalm stanzas and responsory rows stay together */
-  p.psalm, p.collect, p.gloria { break-inside: avoid; }
-  tr { break-inside: avoid; }
-  /* Lessons: each paragraph breaks cleanly but not mid-sentence */
-  p.reading { break-inside: avoid; orphans: 4; widows: 4; }
-  /* Don't break right after a section header */
-  div#officeTitle, div#complineHeading { break-after: avoid; }
-  div#printHymns { display: block; break-before: page; }
+  /* the Text size setting is an inline style, so print needs !important */
+  body { margin: 0; padding: 0; font-size: 10.5pt !important; line-height: 1.34; }
+  div#container { width: auto; max-width: 100%; margin: 0; padding: 0; }
   a { color: inherit; text-decoration: none; }
+
+  /* Two full columns below the title on page one */
+  div#office,
+  div#compline,
+  div#printHymns {
+    column-count: 2;
+    column-gap: 8mm;
+    column-rule: 0.5pt solid var(--border-color);
+  }
+  div#liturgicalDay, div#officeTitle, div#complineHeading { break-after: auto; }
+  div#printHymns:not(:empty) { display: block; break-before: page; }
 }

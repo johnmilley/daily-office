@@ -488,16 +488,21 @@ function doLesson(number, divName) {
         output += "<p class='lessonintro lessonend'>" + lessonEnd + "</p>";
     }
     else {
-        // The reading text is embedded locally (lessonText, keyed by the raw reference, e.g. "Isaiah 2:10-100").
+        // The reading text is embedded locally, keyed by the raw reference, e.g. "Isaiah 2:10-100".
         var rawRef = lessonRef;
+        const useKjv = settings.kjv && typeof lessonTextKJV !== 'undefined';
+        const lessons = useKjv ? lessonTextKJV : lessonText;
+        output += "<div class='versionswitch' role='group' aria-label='Bible translation'>" +
+            "<button type='button' aria-pressed='" + !useKjv + "' onclick='setBibleVersion(false);'>RSV-CE</button>" +
+            "<button type='button' aria-pressed='" + useKjv + "' onclick='setBibleVersion(true);'>KJV</button></div>";
         output += "<p class='lessonintro'>" + lessonIntro + "</p>";
-        if (typeof lessonText !== 'undefined' && lessonText[rawRef]) {
-            output += "<div class='lessonbody'>" + cleanLessonHTML(lessonText[rawRef]) + "</div>";
+        if (lessons[rawRef]) {
+            output += "<div class='lessonbody'>" + cleanLessonHTML(lessons[rawRef]) + "</div>";
             output += "<p class='lessonintro lessonend'>" + lessonEnd + "</p>";
         }
         else {
-            // Fallback: if the text isn't embedded, link out to Bible Gateway (RSVCE).
-            var refURL = "https://www.biblegateway.com/passage/?search=" + encodeURIComponent(rawRef) + "&version=RSVCE";
+            // Fallback: if the text isn't embedded, link out to Bible Gateway.
+            var refURL = "https://www.biblegateway.com/passage/?search=" + encodeURIComponent(rawRef) + "&version=" + (useKjv ? "KJV" : "RSVCE");
             output += "<p class='rubric lessonintro'><a target='blank' href='" + refURL + "'>Read this passage on Bible Gateway &rsaquo;</a></p>";
         }
     }
@@ -945,6 +950,7 @@ function doOffice() {
             child.innerHTML = "";
         }
     }
+    document.getElementById("officeTitle").innerHTML = "";
     checkDMSetting();
     doOfficeTitle();
     doIntroduction();
@@ -1018,6 +1024,7 @@ function doCompline() {
             child.innerHTML = "";
         }
     }
+    document.getElementById("complineHeading").innerHTML = "";
     checkDMSetting();
     addComplineHeadings();
     doResponsory('C1', 'complineIntroduction', "");
