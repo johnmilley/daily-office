@@ -171,7 +171,7 @@ document.addEventListener('click', function (e) {
 /*----------------QUIET READING: fade the controls while reading------------------------*/
 // After a few seconds without scrolling, touching or moving the mouse, the toolbar,
 // the contents button and the page controls fade away; any of those brings them back.
-const uiIdleDelay = 1000;
+const uiIdleDelay = 200;
 var uiIdleTimer = null;
 
 function uiMayFade() {
@@ -196,16 +196,36 @@ function showUI() {
     }, uiIdleDelay);
 }
 
-var uiLastPointer = null;
-window.addEventListener('scroll', showUI, { passive: true });
-document.addEventListener('wheel', showUI, { passive: true });
-document.addEventListener('touchstart', showUI, { passive: true });
-document.addEventListener('keydown', showUI);
-document.addEventListener('focusin', showUI);
+// Scrolling up and down is reading, so it leaves the controls hidden.
+// They come back on a tap, a sideways swipe, moving the mouse, or a key that isn't for scrolling.
+var uiLastPointer = null, uiTouchStart = null;
+const uiScrollKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End", " "];
+
+document.addEventListener('keydown', function (e) {
+    if (!uiScrollKeys.includes(e.key)) showUI();
+});
+document.addEventListener('focusin', function (e) {
+    if (e.target.closest && e.target.closest('nav.main-nav, #navMenu, #bookPager, #printOverlay, #settingsDrawer')) showUI();
+});
 document.addEventListener('mousemove', function (e) {
-    // Ignore the tiny jitters of a resting hand
+    // Ignore the tiny jitters of a resting hand, and the events some browsers send while scrolling
     if (uiLastPointer && Math.abs(e.clientX - uiLastPointer[0]) + Math.abs(e.clientY - uiLastPointer[1]) < 6) return;
     uiLastPointer = [e.clientX, e.clientY];
+    if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return; // emulated after a touch
     showUI();
+}, { passive: true });
+document.addEventListener('touchstart', function (e) {
+    uiTouchStart = [e.touches[0].clientX, e.touches[0].clientY];
+}, { passive: true });
+document.addEventListener('touchend', function (e) {
+    if (!uiTouchStart || e.touches.length) return;
+    const dx = Math.abs(e.changedTouches[0].clientX - uiTouchStart[0]);
+    const dy = Math.abs(e.changedTouches[0].clientY - uiTouchStart[1]);
+    uiTouchStart = null;
+    const tap = dx < 12 && dy < 12;
+    // A thumb scrolling up and down drifts sideways too: only a clearly sideways swipe counts,
+    // and not in the two-column layout, where a sideways swipe turns the page
+    const sideways = dx > 60 && dx > 2 * dy && !bookIsPaged();
+    if (tap || sideways) showUI();
 }, { passive: true });
 window.addEventListener('load', showUI);
