@@ -1,0 +1,136 @@
+/*----------------FLOATING CONTENTS MENU------------------------*/
+// A button in the corner of every screen opens a list of the parts of the office
+// being shown, plus quick switches between offices and the other views.
+
+function navMenuIsOpen() {
+    return !document.getElementById('navMenuPanel').classList.contains('hidden');
+}
+
+function currentView() {
+    for (const v of ['office', 'compline', 'ordo', 'texts', 'settings']) {
+        if (document.getElementById(v).style.display == 'block') return v;
+    }
+    return 'office';
+}
+
+function navMenuHeadings() {
+    // The visible section headings of the office on screen (hidden tabs are skipped)
+    const view = currentView();
+    if (view != 'office' && view != 'compline') return [];
+    const root = document.getElementById(view);
+    return Array.from(root.querySelectorAll('h1, h2.caption, h3.caption, h4.caption'))
+        .filter(h => h.getClientRects().length > 0 && h.textContent.trim() != "")
+        // Sub-headings only for psalms, to keep the list short
+        .filter(h => h.tagName != 'H4' || /^Psalm\b/.test(h.textContent.trim()));
+}
+
+function headingPage(el) {
+    const container = document.getElementById('container');
+    const x = el.getBoundingClientRect().left - container.getBoundingClientRect().left;
+    return Math.max(0, Math.floor((x + 2) / bookStep()));
+}
+
+function currentHeadingIndex(headings) {
+    // The section being read: on pages, the first one that starts on this page
+    // (or the one carried over from an earlier page); when scrolling, the last one passed
+    let current = -1;
+    for (let i = 0; i < headings.length; i++) {
+        if (bookIsPaged()) {
+            const page = headingPage(headings[i]);
+            if (page < bookPage) current = i;
+            if (page == bookPage) return i;
+            if (page > bookPage) break;
+        }
+        else if (headings[i].getBoundingClientRect().top <= 90) current = i;
+    }
+    return current;
+}
+
+function buildNavMenu() {
+    const view = currentView();
+    const inOffice = (view == 'office' || view == 'compline');
+    document.querySelectorAll('.navmenu-offices button').forEach(function (b) {
+        const on = inOffice && b.dataset.office == selectedOffice;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const list = document.getElementById('navMenuSections');
+    const headings = navMenuHeadings();
+    window.navMenuTargets = headings;
+    const current = currentHeadingIndex(headings);
+    let out = "";
+    if (headings.length) {
+        out += "<li><button type='button' class='navtop' onclick='navMenuTop();'>Beginning</button></li>";
+    }
+    headings.forEach(function (h, i) {
+        const cls = (h.tagName == 'H4' ? "sub" : "") + (i == current ? " current" : "");
+        out += "<li><button type='button' class='" + cls.trim() + "'" + (i == current ? " aria-current='true'" : "") +
+            " onclick='navMenuJump(" + i + ");'>" + h.textContent.trim() + "</button></li>";
+    });
+    list.innerHTML = out;
+    list.classList.toggle('hidden', !headings.length);
+    document.getElementById('navMenuToday').classList.toggle('hidden', ourDate == today && inOffice);
+}
+
+function toggleNavMenu(open) {
+    const panel = document.getElementById('navMenuPanel');
+    const show = (open === undefined) ? panel.classList.contains('hidden') : open;
+    if (show) buildNavMenu();
+    panel.classList.toggle('hidden', !show);
+    document.getElementById('navMenuButton').setAttribute('aria-expanded', show ? 'true' : 'false');
+    if (show) {
+        const current = panel.querySelector('button.current') || panel.querySelector('button');
+        if (current) { current.scrollIntoView({ block: 'nearest' }); current.focus({ preventScroll: true }); }
+    }
+}
+
+function closeNavMenu() { toggleNavMenu(false); }
+
+function navMenuJump(i) {
+    const el = window.navMenuTargets[i];
+    closeNavMenu();
+    if (!el) return;
+    if (bookIsPaged()) {
+        goToBookPage(headingPage(el));
+    }
+    else {
+        el.scrollIntoView({ block: 'start' });
+    }
+}
+
+function navMenuTop() {
+    closeNavMenu();
+    window.scrollTo(0, 0);
+    goToBookPage(0);
+}
+
+function navMenuOffice(office) {
+    closeNavMenu();
+    const view = currentView();
+    if (view != 'office' && view != 'compline') {
+        // Coming back from another view: rebuild for the day that was being shown
+        ensureOrdoFor(ourDate);
+        resetToolbar(ourDate != today);
+    }
+    selectOffice(office);
+}
+
+function navMenuView(view) {
+    closeNavMenu();
+    showView(view);
+}
+
+function navMenuToday() {
+    closeNavMenu();
+    ensureOrdoFor(today);
+    changedate();
+}
+
+document.addEventListener('keydown', function (e) {
+    if (e.key == 'Escape' && navMenuIsOpen()) {
+        closeNavMenu();
+        document.getElementById('navMenuButton').focus();
+    }
+});
+document.addEventListener('click', function (e) {
+    if (navMenuIsOpen() && !e.target.closest('#navMenu')) closeNavMenu();
+});

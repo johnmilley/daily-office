@@ -239,10 +239,8 @@ function showView(view){
         toolbarReturn(); //set toolbar to show only return, and to be sticky
         showDivs([view]);
         if (view == 'ordo'){
-            // Scroll to the row for today, if we're on the current year
-            var rowToScroll = "R"+ourDate;
-            document.getElementById(rowToScroll).scrollIntoView();
-            window.scrollBy(0,-140); // back up 140px to allow space for header areas
+            // Open the calendar at the month of the day being shown
+            showCalendarMonth(ourDate.slice(0, 7));
         }
     }
 }
@@ -252,10 +250,6 @@ function changePage(direction){
     window.scrollBy(0,direction * height);
 }
 
-function changeYear(direction){
-    if (direction == 0) {doOrdo(); doOffice();}
-    else { doOrdo(Number(year) + Number(direction)); layoutOrdo();}
-}
 
 /*----------------SETTINGS FUNCTIONS------------------------*/
 function showCommonwealthOption(){
@@ -339,14 +333,19 @@ function updateBookPager(reset = false) {
         return;
     }
     pager.classList.remove("hidden");
-    // One screen is two columns, so a page turn moves by the width plus one column gap
-    const step = container.clientWidth + parseFloat(getComputedStyle(container).columnGap);
+    const step = bookStep();
     const pages = Math.max(1, Math.ceil((container.scrollWidth + 1) / step));
     bookPage = reset ? 0 : Math.min(bookPage, pages - 1);
     container.style.transform = bookPage ? "translateX(" + (-bookPage * step) + "px)" : "";
     document.getElementById("bookPageLabel").textContent = "Page " + (bookPage + 1) + " of " + pages;
     document.getElementById("bookPrev").disabled = bookPage == 0;
     document.getElementById("bookNext").disabled = bookPage == pages - 1;
+}
+
+function bookStep() {
+    // One screen is two columns, so a page turn moves by the width plus one column gap
+    const container = document.getElementById("container");
+    return container.clientWidth + parseFloat(getComputedStyle(container).columnGap);
 }
 
 function goToBookPage(page) {
@@ -366,6 +365,7 @@ window.addEventListener("afterprint", () => { bookPrinting = false; checkLayoutS
 document.addEventListener("keydown", (e) => {
     if (!bookIsPaged() || e.altKey || e.ctrlKey || e.metaKey) return;
     if (!document.getElementById("printOverlay").classList.contains("hidden")) return;
+    if (!document.getElementById("navMenuPanel").classList.contains("hidden")) return;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     const forward = ["ArrowRight", "PageDown", " "].includes(e.key);
     const back = ["ArrowLeft", "PageUp"].includes(e.key);
@@ -1200,55 +1200,121 @@ function finaliseOrdo(){
     }
 }
 
-function layoutOrdo(defaultonly = false){
-//Create the output
-//console.log(calendar);
-    var thisMonth = "";
-    var textYear = year-1 + "/" + year % 100;
-    var output = "<div id='ordoheader'><h1>The Calendar</h1>\n";
-    output += "<div id='yearchanger'>";
-    output += "<button class='sbtn' onclick = 'changeYear(-1);'><svg width='18' height='18' viewBox='0 0 18 18' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='11,4 6,9 11,14'/></svg></button>";
-    output += "<span>" + textYear + "</span>";
-    output += "<button class='sbtn' onclick = 'changeYear(1);'><svg width='18' height='18' viewBox='0 0 18 18' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='7,4 12,9 7,14'/></svg></button></div>\n";
-    output += "</div>\n";
-    output += "<div id='ordotable'>\n<table class='ordo' id='ordo'>\n";
+/*----------------CALENDAR (month grid)------------------------*/
+// The month shown in the calendar, as yyyy-mm
+var calViewMonth = "";
 
-    for (var dateRow in calendar) {
-        // Create a table with a row for each date, the second column containing the options for teh day
-        //...but don't show the row for nextAdvent1 since it's not in this year
-        if(dateRow == nextAdvent1){continue;}
-        // If we're in a new month, output a header row
-        var currentMonth = monthNames[getMonth(dateRow)-1];
-        if(currentMonth != thisMonth){
-            thisMonth = currentMonth;
-            output += "<tr><th class='stickyheader' colspan='2'>"+thisMonth+"</th></tr>";
-        }
-        // Add a row with the day and date in column 1
-        output += "<tr id='R"+dateRow+"' onclick='changedate(\"" + dateRow + "\")'>\n<td>" + shortDays[getDay(dateRow)] + "&nbsp;" + getDom(dateRow,true) + "</td>\n";
-        // Second cell contains a span with the name of the feast, classed to reflect its type
-        output += "<td>";
-        var firstline = true;
-        for (thisEvent of calendar[dateRow]){
-            let thisTitle = thisEvent[calName];
-            if(thisTitle.charAt(0)=="*"){thisTitle = thisTitle.substring(1); }
-            let lineStatus = calStatuses[thisEvent[calStatus]];
-            if((lineStatus == "outranked") && (!settings.cal_show)){ continue;} 
-            let lineType = thisEvent[calType].charAt(0);
-            let lineClass = " class=\"line_"+lineStatus+" ltype_"+ lineType + "\"";
-            if (firstline) {
-                firstline = false;
-            }
-            else{
-                output += "\n<br>";
-            }
-            output += "<span" + lineClass + ">" + thisTitle + "</span>";
-        }
-        output += "</td></tr>\n";
+function liturgicalYearOf(theDate) {
+    // The liturgical year runs from Advent Sunday; it is named by the year it ends in
+    const y = Number(getYear(theDate));
+    return (theDate >= Advent1(y)) ? y + 1 : y;
+}
+
+function inOrdo(theDate) {
+    return (theDate in calendar) && theDate != nextAdvent1;
+}
+
+function ensureOrdoFor(theDate) {
+    // Regenerate the ordo if theDate falls in a different liturgical year
+    if (inOrdo(theDate)) return;
+    const litYear = liturgicalYearOf(theDate);
+    // doOrdo resets the day and office being shown; keep them, so the calendar can mark
+    // the day being prayed, and the office can be rebuilt for it (see goToDate)
+    const keep = { ourDate, year, lessonsYear, ourOffice, selectedOffice };
+    doOrdo(litYear == liturgicalYearOf(dateToString(baseDate)) ? 0 : litYear);
+    ({ ourDate, year, lessonsYear, ourOffice, selectedOffice } = keep);
+    document.getElementById('officeButton').innerHTML = selectedOffice;
+}
+
+function showCalendarMonth(month) {
+    calViewMonth = month;
+    ensureOrdoFor(month + "-15");
+    layoutOrdo();
+}
+
+function changeCalendarMonth(direction) {
+    let y = Number(calViewMonth.slice(0, 4));
+    let m = Number(calViewMonth.slice(5, 7)) + direction;
+    if (m < 1) { m = 12; y--; }
+    if (m > 12) { m = 1; y++; }
+    showCalendarMonth(dateInYear(y, m, 1).slice(0, 7));
+}
+
+function calendarToday() {
+    showCalendarMonth(dateToString(baseDate).slice(0, 7));
+}
+
+function goToDate(theDate) {
+    // Open the office for theDate: Mattins, Evensong or Compline as the time of day suggests
+    ensureOrdoFor(theDate);
+    changedate(theDate == dateToString(baseDate) ? "" : theDate);
+}
+
+function calendarEvents(theDate) {
+    // The lines of the calendar for a day, as shown in the old list view
+    let lines = [];
+    for (const thisEvent of calendar[theDate]) {
+        let thisTitle = thisEvent[calName];
+        if (thisTitle.charAt(0) == "*") { thisTitle = thisTitle.substring(1); }
+        const lineStatus = calStatuses[thisEvent[calStatus]];
+        if ((lineStatus == "outranked") && (!settings.cal_show)) { continue; }
+        lines.push({ title: thisTitle, status: lineStatus, type: thisEvent[calType].charAt(0) });
     }
-    output += "</table>\n</div>\n";
-   
-    let element = document.getElementById("ordo");
-    element.innerHTML = output; 
+    return lines;
+}
+
+function layoutOrdo(defaultonly = false){
+    if (!calViewMonth) { calViewMonth = (ourDate || dateToString(baseDate)).slice(0, 7); }
+    const y = Number(calViewMonth.slice(0, 4));
+    const m = Number(calViewMonth.slice(5, 7));
+    const first = dateInYear(y, m, 1);
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const todayString = dateToString(baseDate);
+    const chevron = (points) => "<svg width='18' height='18' viewBox='0 0 18 18' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><polyline points='" + points + "'/></svg>";
+
+    let output = "<div id='ordoheader'><h1>The Calendar</h1>\n";
+    output += "<div id='monthchanger'>";
+    output += "<button type='button' class='sbtn' onclick='changeCalendarMonth(-1);' title='Previous month' aria-label='Previous month'>" + chevron("11,4 6,9 11,14") + "</button>";
+    output += "<span>" + monthNames[m - 1] + " " + y + "</span>";
+    output += "<button type='button' class='sbtn' onclick='changeCalendarMonth(1);' title='Next month' aria-label='Next month'>" + chevron("7,4 12,9 7,14") + "</button>";
+    output += "</div>\n";
+    output += "<button type='button' class='caltoday' onclick='calendarToday();'>Today</button>";
+    output += "</div>\n";
+
+    output += "<div class='calgrid' role='grid' aria-label='" + monthNames[m - 1] + " " + y + "'>\n";
+    for (const d of shortDays) { output += "<div class='calwd' role='columnheader'>" + d + "</div>"; }
+    const lead = getDay(first);
+    for (let i = 0; i < lead; i++) { output += "<div class='calday empty'></div>"; }
+    for (let dom = 1; dom <= daysInMonth; dom++) {
+        const theDate = dateInYear(y, m, dom);
+        const col = (lead + dom - 1) % 7;
+        let classes = "calday col" + col;
+        if (theDate == todayString) classes += " today";
+        if (theDate == ourDate) classes += " selected";
+        if (!inOrdo(theDate)) {
+            // Belongs to the neighbouring liturgical year: still a link, but no detail
+            output += "<button type='button' class='" + classes + " otheryear' onclick='goToDate(\"" + theDate + "\")' aria-label='" + fullDays[getDay(theDate)] + " " + dom + " " + monthNames[m - 1] + "'><span class='calnum'>" + dom + "</span></button>";
+            continue;
+        }
+        const lines = calendarEvents(theDate);
+        const main = lines.find(l => l.status == "main") || lines[0];
+        if (main) classes += " rank_" + main.type;
+        let tip = "<span class='caltipdate'>" + fullDays[getDay(theDate)] + " " + dom + " " + monthNames[m - 1] + "</span>";
+        let label = fullDays[getDay(theDate)] + " " + dom + " " + monthNames[m - 1] + ": ";
+        lines.forEach(function (l, i) {
+            tip += "<span class='line_" + l.status + " ltype_" + l.type + "'>" + l.title + "</span>";
+            label += (i ? "; or " : "") + l.title;
+        });
+        output += "<button type='button' class='" + classes + "' onclick='goToDate(\"" + theDate + "\")' aria-label=\"" + label.replace(/"/g, "&quot;") + "\">" +
+            "<span class='calnum'>" + dom + "</span><span class='calmark' aria-hidden='true'></span>" +
+            "<span class='caltip' role='tooltip'>" + tip + "</span></button>";
+    }
+    output += "</div>\n";
+    output += "<p class='calkey'><span class='key rank_S'><span class='calmark'></span>Solemnity</span>" +
+        "<span class='key rank_F'><span class='calmark'></span>Feast</span>" +
+        "<span class='key rank_M'><span class='calmark'></span>Memorial</span></p>\n";
+
+    document.getElementById("ordo").innerHTML = output;
 }
 
 function doOrdo(newYear = 0){

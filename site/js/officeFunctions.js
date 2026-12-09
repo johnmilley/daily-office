@@ -907,26 +907,22 @@ function otherTextHTML(name, divName, gloria = false, hlevel = 3, textclass = 'p
 }
 
 function toggleOffice() {
-    // Handles seelction of office
-    // Options: A(uto),M(atins),E(vensong) - add Compline in future
-    // Change button to show selection, override ourOffice, call doOffice
+    // Cycle the office shown: Mattins, Evensong, Compline
     var officeOptions = ['M', 'E', 'C'];
-    let theButton = document.getElementById('officeButton');
-    let officeSelected = theButton.innerHTML;
-    var indexSelected = officeOptions.indexOf(officeSelected);
-    let indexNew = (indexSelected == officeOptions.length - 1) ? 0 : indexSelected + 1;
-    // Update the button to the next option
-    selectedOffice = officeOptions[indexNew];
-    theButton.innerHTML = selectedOffice;
-    // Update and show the office, if M or E, or show Compline div if C
-    if (selectedOffice == 'C') {
-        ourOffice = selectedOffice.toLowerCase();
+    let indexSelected = officeOptions.indexOf(document.getElementById('officeButton').innerHTML);
+    selectOffice(officeOptions[(indexSelected + 1) % officeOptions.length]);
+}
+
+function selectOffice(office) {
+    // Show the given office (M, E or C) for the day being shown
+    selectedOffice = office;
+    ourOffice = office.toLowerCase();
+    document.getElementById('officeButton').innerHTML = office;
+    if (ourOffice == 'c') {
         doCompline();
         showDivs(["liturgicalDay", "compline"]);
     }
     else {
-        // Set ourOffice
-        ourOffice = selectedOffice.toLowerCase();
         showLiturgicalDay();
         doOffice();
         showDivs(["liturgicalDay", "office"]);
@@ -1162,7 +1158,14 @@ function openPrintDialog() {
         });
         div.innerHTML = out;
     }
+    updatePrintCount();
     document.getElementById('printOverlay').classList.remove('hidden');
+    document.querySelector('#printCard .printgo').focus();
+}
+
+function updatePrintCount() {
+    const n = document.querySelectorAll('#printHymnChoices input:checked').length;
+    document.getElementById('printHymnCount').textContent = n ? n + " selected" : "";
 }
 
 function closePrintDialog() {
