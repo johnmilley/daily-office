@@ -7,7 +7,7 @@ function navMenuIsOpen() {
 }
 
 function currentView() {
-    for (const v of ['office', 'compline', 'ordo', 'texts', 'settings']) {
+    for (const v of ['office', 'compline', 'ordo', 'texts']) {
         if (document.getElementById(v).style.display == 'block') return v;
     }
     return 'office';
@@ -104,14 +104,18 @@ function navMenuTop() {
 }
 
 function navMenuOffice(office) {
-    closeNavMenu();
+    // Switch office but keep the menu open, so a section of the new office can be chosen
     const view = currentView();
-    if (view != 'office' && view != 'compline') {
+    const inOffice = (view == 'office' || view == 'compline');
+    if (inOffice && office == selectedOffice) return;
+    if (!inOffice) {
         // Coming back from another view: rebuild for the day that was being shown
         ensureOrdoFor(ourDate);
         resetToolbar(ourDate != today);
     }
     selectOffice(office);
+    buildNavMenu();
+    document.getElementById('navMenuPanel').scrollTop = 0;
 }
 
 function navMenuView(view) {
@@ -125,7 +129,36 @@ function navMenuToday() {
     changedate();
 }
 
+/*----------------SETTINGS DRAWER------------------------*/
+// Settings slide in over the page, so the place being read is kept
+var settingsReturnFocus = null;
+
+function openSettings() {
+    const drawer = document.getElementById('settingsDrawer');
+    settingsReturnFocus = document.activeElement;
+    document.getElementById('settingsOverlay').classList.remove('hidden');
+    drawer.removeAttribute('inert');
+    drawer.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('settings-open');
+    document.querySelector('#settingsDrawer .drawerclose').focus({ preventScroll: true });
+}
+
+function closeSettings() {
+    const drawer = document.getElementById('settingsDrawer');
+    document.getElementById('settingsOverlay').classList.add('hidden');
+    drawer.setAttribute('inert', '');
+    drawer.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('settings-open');
+    // Settings such as the layout or text size can change the number of pages
+    updateBookPager();
+    if (settingsReturnFocus && settingsReturnFocus.focus) settingsReturnFocus.focus({ preventScroll: true });
+}
+
 document.addEventListener('keydown', function (e) {
+    if (e.key == 'Escape' && document.documentElement.classList.contains('settings-open')) {
+        closeSettings();
+        return;
+    }
     if (e.key == 'Escape' && navMenuIsOpen()) {
         closeNavMenu();
         document.getElementById('navMenuButton').focus();

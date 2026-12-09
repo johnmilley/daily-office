@@ -162,7 +162,7 @@ function changedate(newDate = ""){
 
 /*-------------PAGE MANIPULATION FUNCTIONS------------------*/
 function showDivs(divsToShow){
-    let allDivs = ["liturgicalDay","office","ordo","settings","texts","compline"];
+    let allDivs = ["liturgicalDay","office","ordo","texts","compline"];
     for (let div of allDivs){
         let element = document.getElementById(div);
         element.style.display = 'none';
@@ -366,6 +366,7 @@ document.addEventListener("keydown", (e) => {
     if (!bookIsPaged() || e.altKey || e.ctrlKey || e.metaKey) return;
     if (!document.getElementById("printOverlay").classList.contains("hidden")) return;
     if (!document.getElementById("navMenuPanel").classList.contains("hidden")) return;
+    if (document.documentElement.classList.contains("settings-open")) return;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     const forward = ["ArrowRight", "PageDown", " "].includes(e.key);
     const back = ["ArrowLeft", "PageUp"].includes(e.key);
@@ -485,6 +486,9 @@ function doSetting(item,type){
 function checkTextsizeSetting() {
     let el = document.body;
     el.style.fontSize = settings.fontsize+'px';
+    // The settings drawer keeps its own size; only its sample follows the setting
+    const sample = document.querySelector('#settings div.sample');
+    if (sample) sample.style.fontSize = settings.fontsize+'px';
 }
 
 function checkCountrySetting() {

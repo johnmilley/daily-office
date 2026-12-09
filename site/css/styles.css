@@ -1620,3 +1620,128 @@ div#office h1, div#office .caption,
 div#compline h1, div#compline .caption { scroll-margin-top: 56px; }
 /* Leave room for the floating button at the end of the page */
 @media screen { body { padding-bottom: 80px; } }
+
+/* ============================================================
+   SETTINGS DRAWER — slides in from the right over the page
+   ============================================================ */
+div#settingsOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  background-color: rgba(20, 12, 14, 0.35);
+}
+div#settingsOverlay.hidden { display: none; }
+aside#settingsDrawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+  width: min(380px, 92vw);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface-color);
+  color: var(--font-color);
+  border-left: 1px solid var(--border-strong);
+  box-shadow: -6px 0 24px rgba(0,0,0,0.22);
+  font-family: Georgia, 'Times New Roman', Times, serif;
+  font-size: 15px;
+  transform: translateX(105%);
+  visibility: hidden;
+  transition: transform .25s ease, visibility 0s linear .25s;
+}
+html.settings-open aside#settingsDrawer {
+  transform: none;
+  visibility: visible;
+  transition: transform .25s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  aside#settingsDrawer, html.settings-open aside#settingsDrawer { transition: none; }
+}
+aside#settingsDrawer div.drawerhead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 46px;
+  padding: 0 8px 0 18px;
+  background-color: var(--toolbar-bg-color);
+  color: var(--toolbar-color);
+}
+aside#settingsDrawer div.drawerhead h2 {
+  margin: 0;
+  font-size: 1.1em;
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  color: var(--toolbar-color);
+}
+button.drawerclose {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--toolbar-color);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+button.drawerclose:hover { background-color: rgba(255,255,255,0.12); }
+
+/* Condensed settings inside the drawer */
+aside#settingsDrawer div#settings {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 4px 18px 24px;
+  background-color: var(--surface-color);
+  font-family: inherit;
+}
+aside#settingsDrawer div#options,
+aside#settingsDrawer div#commonwealthoption,
+aside#settingsDrawer div.switchdiv,
+aside#settingsDrawer div.custom-select,
+aside#settingsDrawer div.textbuttons { background-color: var(--surface-color); }
+aside#settingsDrawer div#settings section {
+  margin: 0;
+  padding: 10px 0 8px;
+  border: none;
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: none;
+  background-color: var(--surface-color);
+}
+aside#settingsDrawer div#settings section:last-child { border-bottom: none; }
+aside#settingsDrawer div#settings h3 {
+  font-size: 0.78em;
+  font-weight: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--principal-color);
+  border: none;
+  padding: 4px 0 2px;
+  margin: 0;
+}
+aside#settingsDrawer .switchdiv {
+  min-height: 34px;
+  padding: 3px 0;
+  font-size: 0.95em;
+}
+aside#settingsDrawer .switchdiv .switch { width: 42px; height: 24px; }
+aside#settingsDrawer .slider:before { height: 18px; width: 18px; }
+aside#settingsDrawer input:checked + .slider:before { transform: translateX(18px); }
+aside#settingsDrawer .custom-select { margin: 4px 0 2px; }
+aside#settingsDrawer .custom-select select { font-size: 0.95em; padding: 0.4em 2.6em 0.4em 0.7em; width: 100%; }
+aside#settingsDrawer div.textbuttons { display: flex; gap: 6px; }
+aside#settingsDrawer button.textbuttons {
+  float: none;
+  margin: 0;
+  width: 2.2em;
+  height: 1.9em;
+  font-size: 0.95em;
+  font-family: inherit;
+  cursor: pointer;
+}
+aside#settingsDrawer div.sample { margin: 6px 0 2px; padding: 4px 10px; overflow-x: auto; }
+aside#settingsDrawer div.sample div.psalm { background: transparent; }
+aside#settingsDrawer input.time-input { font-size: 0.95em; }
