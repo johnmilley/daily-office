@@ -171,7 +171,7 @@ document.addEventListener('click', function (e) {
 /*----------------QUIET READING: fade the controls while reading------------------------*/
 // After a few seconds without scrolling, touching or moving the mouse, the toolbar,
 // the contents button and the page controls fade away; any of those brings them back.
-const uiIdleDelay = 2500;
+const uiIdleDelay = 1000;
 var uiIdleTimer = null;
 
 function uiMayFade() {

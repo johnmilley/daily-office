@@ -1759,7 +1759,7 @@ html.ui-faded div#navMenu,
 html.ui-faded div#bookPager {
   opacity: 0;
   pointer-events: none;
-  transition: opacity .7s ease-in;
+  transition: opacity .4s ease-in;
 }
 @media (prefers-reduced-motion: reduce) {
   html.ui-faded nav.main-nav,
