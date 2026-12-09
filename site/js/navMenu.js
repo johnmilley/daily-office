@@ -18,8 +18,12 @@ function navMenuHeadings() {
     const view = currentView();
     if (view != 'office' && view != 'compline') return [];
     const root = document.getElementById(view);
+    // In Focus the other sections are hidden, so leave out only what is hidden within a section
+    const shown = focusEnabled()
+        ? h => !h.closest('.tab-pane:not(.active), .hidden') && h.closest('#' + view + ' > div').textContent.trim() != ""
+        : h => h.getClientRects().length > 0;
     return Array.from(root.querySelectorAll('h1, h2.caption, h3.caption, h4.caption'))
-        .filter(h => h.getClientRects().length > 0 && h.textContent.trim() != "")
+        .filter(h => shown(h) && h.textContent.trim() != "")
         // Sub-headings only for psalms, to keep the list short
         .filter(h => h.tagName != 'H4' || /^Psalm\b/.test(h.textContent.trim()));
 }
@@ -34,6 +38,14 @@ function currentHeadingIndex(headings) {
     // The section being read: on pages, the first one that starts on this page
     // (or the one carried over from an earlier page); when scrolling, the last one passed
     let current = -1;
+    if (focusEnabled()) {
+        const section = focusSections()[focusIndex];
+        headings.forEach(function (h, i) {
+            if (!section.contains(h)) return;
+            if (current == -1 || h.getBoundingClientRect().top <= 90) current = i;
+        });
+        return current;
+    }
     for (let i = 0; i < headings.length; i++) {
         if (bookIsPaged()) {
             const page = headingPage(headings[i]);
@@ -89,7 +101,10 @@ function navMenuJump(i) {
     const el = window.navMenuTargets[i];
     closeNavMenu();
     if (!el) return;
-    if (bookIsPaged()) {
+    if (focusEnabled()) {
+        goToSection(focusSectionOf(el), { target: el });
+    }
+    else if (bookIsPaged()) {
         goToBookPage(headingPage(el));
     }
     else {
@@ -99,6 +114,7 @@ function navMenuJump(i) {
 
 function navMenuTop() {
     closeNavMenu();
+    if (focusEnabled()) { goToSection(0, { top: true }); return; }
     window.scrollTo(0, 0);
     goToBookPage(0);
 }
@@ -178,6 +194,7 @@ function uiMayFade() {
     const root = document.documentElement;
     const view = currentView();
     if (view != 'office' && view != 'compline') return false;
+    if (!settings.fade_ui) return false;
     if (navMenuIsOpen() || root.classList.contains('settings-open')) return false;
     if (!document.getElementById('printOverlay').classList.contains('hidden')) return false;
     // Not while the pointer or keyboard focus is on one of the controls
@@ -199,7 +216,7 @@ function showUI() {
 // Scrolling up and down is reading, so it leaves the controls hidden.
 // They come back on a tap, a sideways swipe, moving the mouse, or a key that isn't for scrolling.
 var uiLastPointer = null, uiTouchStart = null;
-const uiScrollKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End", " "];
+const uiScrollKeys = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End", " ", "n", "N", "p", "P"];
 
 document.addEventListener('keydown', function (e) {
     if (!uiScrollKeys.includes(e.key)) showUI();

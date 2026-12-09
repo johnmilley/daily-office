@@ -1,7 +1,8 @@
 // Set up all the globals we need
 var selectedOffice, ourCountry, today, ourDateD, ourTime, year, ourDate, ourOffice, ourOfficeTitle, eve;
 var lent, maundy, passion, advent1, ctk, nextAdvent1, christmas, easter, lessonsYear, ordoYear;
-const messagesEnabled = false;
+// The version shown in Settings; also names the offline cache (see office.html)
+const appVersion = '3.12';
 
 // The main calendar object of arrays that will hold the ordo
 var calendar = {};
@@ -29,11 +30,12 @@ const crTitle = 0, crDate = 1, crType = 2, crCollect = 3,
     crPPMP = 13, crPPEP = 14, crPPEv = 12, crOverrides = 15;
     crSeason = 16, crCountries = 17;
 // Default settings
-var settings = {opriest: false, country: 'ENG', co_prayer: false,
-    fontsize: 20, m_dm: false, e_dm: false, c_dm: false,
-    ca_latin: false, c_time: 9, eve_time: 6, pb: false ,cal_show: false,
-    kjv: false, book_layout: false,
-    lastMessageRequest: "", lastMessageDate: "0000-00-00", lastMessage: ""};
+const defaultFontsize = 20, minFontsize = 14, maxFontsize = 36;
+const defaultSettings = {opriest: false, country: 'ENG', co_prayer: false,
+    fontsize: defaultFontsize, theme: 'auto', m_dm: false, e_dm: false, c_dm: false,
+    a_m: false, a_e: false, ca_latin: false, c_time: 9, eve_time: 6, cal_show: false,
+    kjv: false, book_layout: false, layout: 'focus', fade_ui: true};
+var settings = Object.assign({}, defaultSettings);
 
 getSettingsFromCookies(true);
 
@@ -83,66 +85,6 @@ function initialise(theDate = "", newCal = false){
     }
 }
 
-/*  Messages functionality - MESSAGES temporarily disabled  */
-/*async function getMessages(){
-    //Initial step.  Needs to:
-    // Ask for messages, if not already done today
-    // Add any unread messages to the messages panel
-    //  show messages icon
-    if(!messagesEnabled) {return}; //drop out if messages switched off via const 
-    var message;
-    var now = dateToString(baseDate);
-    console.log("lmr:", settings.lastMessageRequest, " today:", now);
-    if(settings.lastMessageRequest < now){
-        console.log('request');
-        settings.lastMessageRequest = now;
-        setCookie('lastMessageRequest');
-        var url = "http://localhost/dwdo2/messages.json";
-        let response = await fetch(url);
-        if (response.ok) { // if HTTP-status is 200-299
-            // get the message(s) from the response body
-            try{
-                let json = await response.json();
-                message = json.message;
-                console.log(message, message.d, typeof(message.d));
-                // Has the last message been read?  If so, drop out; otherwise update lastMessage & Date
-                var incomingMessageDate = message.d;
-                var lastMessageDate = settings.lastMessageDate.slice(0,10);
-                if ((incomingMessageDate == lastMessageDate) && (lastMessageDate.length == 11)){
-                    //We've already got the message and it's read so drop out
-                    return;
-                }
-                // So we must have an unread message; thus store message details in settings
-                settings.lastMessage = message.t;
-                settings.lastMessageDate = message.d;
-                setCookie('lastMessage');
-                setCookie('lastMessageDate');
-            }
-            catch {} // fail silently if no valid json response
-        } else {
-        // fail silently if nothing to get or offline
-        }
-    }
-    // If there is not a character after the (10char) date in lastMessageDate (ie read), add messages to panel
-    if(settings.lastMessageDate.length == 10){
-        addMessage();
-    }
-}
-
-function addMessage(){
-    var output = "<div class='messagediv'>\n";
-    output += "<p class='messagedate'>"+settings.lastMessageDate+"</p>\n";
-    output += "<p class='messagetext'>"+settings.lastMessage+"</p>\n";
-    output += "</p>\n</div>\n";
-    document.getElementById("messages").innerHTML +=output;
-    document.getElementById("messagesaccordion").classList.remove("hidden");
-    document.getElementById("textsButton").innerHTML = "<i class='icon-bell-alt'></i>";
-}
-
-function deleteMessage(){
-}
-/*
-
 /* Change of date called for */
 
 function changedate(newDate = ""){
@@ -178,6 +120,7 @@ function showDivs(divsToShow){
     const isOffice = divsToShow.includes("office") || divsToShow.includes("compline");
     document.documentElement.dataset.view = isOffice ? "office" : "other";
     updateBookPager(true);
+    if (typeof focusRefresh == "function") focusRefresh(true);
 }
 
 function showButton(button, show=true){
@@ -203,9 +146,6 @@ function resetToolbar(showtodaybutton = false){
     element.classList.remove("stickynav");
     // Scroll back to top
     document.getElementById('navhead').scrollIntoView();
-    //MESSAGES - icon temporarily disabled
-    // If messages exist, make the messages icon appear
-    // document.getElementById("textsButton").innerHTML = (messages === "") ? "<i class='icon-doc-text'></i>":"<i class='icon-bell-alt'></i>";
 }
 
 function toolbarReturn(){
@@ -276,6 +216,14 @@ function getSettingsFromCookies(first=false){
         if (settingValue === "true" || settingValue === "false") {settingValue = (settingValue === "true");}
         settings[settingName] = settingValue;
     }
+    // Readers who had dark mode on for any office keep their choice as "By office"
+    if (!/(^|;\s*)theme=/.test(document.cookie) && (settings.m_dm || settings.e_dm || settings.c_dm)) {
+        settings.theme = 'office';
+    }
+    // The old two-column switch becomes the "Two pages" layout
+    if (!/(^|;\s*)layout=/.test(document.cookie) && settings.book_layout) {
+        settings.layout = 'book';
+    }
     // Migrate the old small default font size up to the new default
     if (Number(settings.fontsize) > 0 && Number(settings.fontsize) < 20) {
         settings.fontsize = 20;
@@ -284,7 +232,7 @@ function getSettingsFromCookies(first=false){
 
 function loadSettingstoForm(){
     for(thisSetting in settings){
-        if ((thisSetting != 'fontsize') && (!thisSetting.includes('essage'))){ //font size & messages settings don't have form inputs
+        if (thisSetting != 'fontsize'){ //font size has no form input
             var field = document.getElementById(thisSetting);
             if (!field) continue;
             if (field.type == 'checkbox'){
@@ -301,7 +249,8 @@ function checkSettings(){
     checkTextsizeSetting();
     checkOfficiantSetting();
     checkCountrySetting();
-    checkPBSetting();
+    checkCaLangSetting();
+    showChoiceSettings();
     checkDMSetting();
     checkCalShowSetting();
     showCommonwealthOption();
@@ -313,9 +262,14 @@ const bookWidth = window.matchMedia("(min-width: 900px)");
 var bookPage = 0, bookPrinting = false;
 
 function checkLayoutSetting() {
-    const useBook = bookPrinting || (settings.book_layout && bookWidth.matches);
+    const wide = bookWidth.matches;
+    const useBook = bookPrinting || (settings.layout == 'book' && wide);
+    // Focus is the default, and what "Two pages" falls back to on a narrow screen
+    const useFocus = !bookPrinting && (settings.layout == 'focus' || (settings.layout == 'book' && !wide));
     document.documentElement.classList.toggle("book-flow", useBook);
+    document.documentElement.classList.toggle("focus-mode", useFocus);
     updateBookPager();
+    if (typeof applyFocus == "function") { applyFocus(); showLayoutSetting(); }
 }
 
 function bookIsPaged() {
@@ -423,15 +377,18 @@ function applyBibleVersion() {
     }
 }
 
+const deviceDark = window.matchMedia("(prefers-color-scheme: dark)");
 function checkDMSetting() {
-    let settingName = ourOffice + "_dm";
-    if (settings[settingName]) {
-        document.documentElement.setAttribute('data-theme', 'dark');
+    let dark;
+    switch (settings.theme) {
+        case 'dark': dark = true; break;
+        case 'light': dark = false; break;
+        case 'office': dark = settings[ourOffice + "_dm"]; break;
+        default: dark = deviceDark.matches;   // 'auto': match the device
     }
-    else{
-        document.documentElement.setAttribute('data-theme', 'light');
-    }
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
 }
+deviceDark.addEventListener("change", checkDMSetting);
 
 function checkOfficiantSetting(){
     // Set classes on tab links and content so that specified officiant is 'active'
@@ -454,6 +411,34 @@ function checkOfficiantSetting(){
     }
 }
 
+/* Settings chosen from a row of buttons rather than a switch */
+function setChoice(item, value) {
+    settings[item] = value;
+    setCookie(item);
+    checkSettings();
+}
+
+function showChoiceSettings() {
+    document.querySelectorAll('[data-setting]').forEach(function (group) {
+        const item = group.dataset.setting;
+        group.querySelectorAll('button').forEach(function (b) {
+            b.setAttribute('aria-pressed', String(b.dataset.value) == String(settings[item]) ? 'true' : 'false');
+        });
+    });
+    const byOffice = document.getElementById('themeByOffice');
+    if (byOffice) byOffice.classList.toggle('hidden', settings.theme != 'office');
+}
+
+function resetSettings() {
+    if (!confirm("Put every setting back to how it was when first installed?")) return;
+    const expired = "; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
+    for (const pair of document.cookie.split(";")) {
+        const name = pair.split("=")[0].trim();
+        if (name) document.cookie = name + "=" + expired;
+    }
+    location.reload();
+}
+
 function setCookie(item){
 var oneYearFromNow = new Date();
 oneYearFromNow.setFullYear(oneYearFromNow.getFullYear() + 1);
@@ -463,11 +448,11 @@ document.cookie = item + "=" + settings[item] +"; expires=" + oneYearFromNow + "
 function doSetting(item,type){
     if(item == 'fontsize'){
         if (type == 0){
-                settings.fontsize = 28;
+                settings.fontsize = defaultFontsize;
             }
             else{
-                settings.fontsize = Number(settings.fontsize)+Number(type);
-            } 
+                settings.fontsize = Math.min(maxFontsize, Math.max(minFontsize, Number(settings.fontsize)+Number(type)));
+            }
         }
     else {
         let formitem = document.getElementById(item);
@@ -481,6 +466,13 @@ function doSetting(item,type){
     setCookie(item);
     checkSettings();
     if (item == 'kjv') {applyBibleVersion();}
+    if (item == 'fade_ui' && typeof showUI == "function") {showUI();}
+    // These change the office text itself, so rebuild it in place
+    if (['a_m', 'a_e', 'co_prayer'].includes(item) && document.documentElement.dataset.view == 'office' && ourOffice != 'c') {
+        const y = window.scrollY;
+        doOffice();
+        window.scrollTo(0, y);
+    }
 }
 
 function checkTextsizeSetting() {
@@ -489,6 +481,8 @@ function checkTextsizeSetting() {
     // The settings drawer keeps its own size; only its sample follows the setting
     const sample = document.querySelector('#settings div.sample');
     if (sample) sample.style.fontSize = settings.fontsize+'px';
+    const shown = document.getElementById('fontsizeValue');
+    if (shown) shown.textContent = settings.fontsize == defaultFontsize ? 'Standard' : (settings.fontsize > defaultFontsize ? '+' : '') + (settings.fontsize - defaultFontsize);
 }
 
 function checkCountrySetting() {
@@ -501,17 +495,6 @@ function checkCountrySetting() {
 function checkCalShowSetting() {
     calShow = settings.calShow;
     layoutOrdo();
-}
-
-function checkPBSetting(){
-    var pbDiv = document.getElementById("pagebuttons");
-    if(!pbDiv) return;
-    if(settings.pb){
-        pbDiv.style.display = 'block';
-    }
-    else {
-        pbDiv.style.display = 'none';
-    }
 }
 
 function checkCaLangSetting(){

@@ -964,12 +964,13 @@ function doOffice() {
     doCollect();
     doConclusion();
     let anthemSetting = "a_" + ourOffice;
-    if(settings[anthemSetting]) {doAnthem("Anthem");}
+    if(settings[anthemSetting]) {doAnthem("Anthem"); checkCaLangSetting();}
     //Apply priest/lay officiant setting
     checkOfficiantSetting();
     //Scroll back to top
     document.getElementById('navhead').scrollIntoView();
     dispatchEvent(new Event('load')); // refire the load event to restore tab clicks
+    if (typeof focusRefresh == "function") focusRefresh(false);
 }
 
 function addComplineHeadings() {
@@ -1049,6 +1050,7 @@ function doCompline() {
     checkCaLangSetting();
     doResponsory("C8", "complineAnthem", "");
     dispatchEvent(new Event('load')); // refire the load event to restore tab clicks
+    if (typeof focusRefresh == "function") focusRefresh(false);
 }
 
 function doLitany(){

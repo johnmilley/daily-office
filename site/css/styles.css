@@ -1769,3 +1769,146 @@ html.ui-faded div#bookPager {
 @media print {
   nav.main-nav, div#navMenu, div#bookPager { transition: none; }
 }
+
+/* ============================================================
+   FOCUS LAYOUT — one section at a time (see focusMode.js)
+   ============================================================ */
+button#focusPrev,
+div#focusNext { display: none; }
+@media screen {
+  html.focus-mode[data-view="office"] { overscroll-behavior-y: contain; }
+  html.focus-mode[data-view="office"] div#office > div:not(.focus-active),
+  html.focus-mode[data-view="office"] div#compline > div:not(.focus-active) { display: none; }
+  /* The day's title belongs to the first section only */
+  html.focus-mode[data-view="office"]:not(.focus-first) div#liturgicalDay,
+  html.focus-mode[data-view="office"]:not(.focus-first) div#officeTitle,
+  html.focus-mode[data-view="office"]:not(.focus-first) div#complineHeading { display: none !important; }
+  /* Each section fills at least the screen, so the next one never peeks in below */
+  html.focus-mode[data-view="office"] div#office > div.focus-active,
+  html.focus-mode[data-view="office"] div#compline > div.focus-active {
+    min-height: calc(100vh - 230px);
+    min-height: calc(100dvh - 230px);
+  }
+  html.focus-mode[data-view="office"]:not(.focus-first) div#office > div.focus-active,
+  html.focus-mode[data-view="office"]:not(.focus-first) div#compline > div.focus-active { padding-top: 4px; }
+
+  html.focus-mode[data-view="office"] button#focusPrev:not(.hidden) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 auto 6px;
+    padding: 10px 12px 6px;
+    font-family: inherit;
+    font-size: 0.72em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sub-color);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    opacity: 0.75;
+  }
+  html.focus-mode[data-view="office"] button#focusPrev:hover { opacity: 1; color: var(--principal-color); }
+
+  html.focus-mode[data-view="office"] div#focusNext {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin: 28px 0 0;
+    padding: 18px 0 70px;
+    border-top: 1px solid var(--border-color);
+  }
+  div#focusNext button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 20px;
+    font-family: inherit;
+    font-size: 1em;
+    color: var(--principal-color);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+  div#focusNext button:hover .focuslabel { text-decoration: underline; text-decoration-color: var(--gold-soft); text-underline-offset: 4px; }
+  div#focusNext .focuskicker {
+    font-size: 0.68em;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sub-color);
+  }
+  div#focusNext .focuslabel { font-size: 1.05em; font-variant: small-caps; letter-spacing: 0.04em; }
+  div#focusNext svg { margin-top: 4px; transform: translateY(calc(var(--pull, 0) * 8px)); transition: transform .1s linear; }
+  div#focusNext.atend svg { transform: rotate(180deg); }
+  span#focusCount { font-size: 0.7em; letter-spacing: 0.08em; color: var(--greyedtext-color); }
+
+  /* Fills as the reader pushes past the edge of a section */
+  span.focuspull {
+    display: block;
+    width: 120px;
+    height: 2px;
+    background-color: var(--gold);
+    transform: scaleX(var(--pull, 0));
+    transition: transform .08s linear;
+  }
+  button#focusPrev span.focuspull { position: absolute; left: 50%; bottom: 0; margin-left: -60px; }
+}
+@media print {
+  button#focusPrev, div#focusNext { display: none !important; }
+}
+
+/* --- Layout choice in Settings --- */
+.layoutrow { flex-wrap: wrap; }
+div.segmented { display: flex; background-color: var(--surface-color); }
+div.segmented button {
+  font-family: inherit;
+  font-size: 0.88em;
+  padding: 5px 10px;
+  color: var(--principal-color);
+  background-color: var(--surface-color);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+div.segmented button + button { border-left: none; }
+div.segmented button[aria-pressed="true"] {
+  color: #ffffff;
+  background-color: var(--principal-color);
+  border-color: var(--principal-color);
+}
+[data-theme="dark"] div.segmented button[aria-pressed="true"] { color: #141210; }
+aside#settingsDrawer p.settinghint {
+  float: none;
+  margin: 2px 0 4px;
+  font-size: 0.82em;
+  line-height: 1.35;
+  color: var(--sub-color);
+}
+
+/* --- Settings: choices, times, version --- */
+.choicerow { flex-wrap: wrap; }
+span.settingvalue { margin-left: 6px; font-size: 0.85em; color: var(--sub-color); font-variant-numeric: tabular-nums; }
+aside#settingsDrawer select.time-select {
+  font-family: inherit;
+  font-size: 0.95em;
+  padding: 4px 6px;
+  color: var(--font-color);
+  background-color: var(--surface-color);
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+}
+aside#settingsDrawer div#themeByOffice { background-color: var(--surface-color); padding-left: 14px; border-left: 2px solid var(--gold-soft); margin: 2px 0 4px; }
+aside#settingsDrawer div#themeByOffice.hidden { display: none; }
+aside#settingsDrawer section.aboutsection { padding-top: 16px; }
+button.resetsettings {
+  font-family: inherit;
+  font-size: 0.88em;
+  padding: 6px 14px;
+  color: var(--principal-color);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+button.resetsettings:hover { background-color: var(--accent-soft); }
