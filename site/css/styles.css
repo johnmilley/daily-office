@@ -1745,3 +1745,27 @@ aside#settingsDrawer button.textbuttons {
 aside#settingsDrawer div.sample { margin: 6px 0 2px; padding: 4px 10px; overflow-x: auto; }
 aside#settingsDrawer div.sample div.psalm { background: transparent; }
 aside#settingsDrawer input.time-input { font-size: 0.95em; }
+
+/* ============================================================
+   QUIET READING — controls fade while reading (see navMenu.js)
+   ============================================================ */
+nav.main-nav,
+div#navMenu,
+div#bookPager {
+  transition: opacity .2s ease-out, background-color .25s ease, color .25s ease;
+}
+html.ui-faded nav.main-nav,
+html.ui-faded div#navMenu,
+html.ui-faded div#bookPager {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .7s ease-in;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.ui-faded nav.main-nav,
+  html.ui-faded div#navMenu,
+  html.ui-faded div#bookPager { transition: opacity .3s linear; }
+}
+@media print {
+  nav.main-nav, div#navMenu, div#bookPager { transition: none; }
+}

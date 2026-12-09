@@ -167,3 +167,45 @@ document.addEventListener('keydown', function (e) {
 document.addEventListener('click', function (e) {
     if (navMenuIsOpen() && !e.target.closest('#navMenu')) closeNavMenu();
 });
+
+/*----------------QUIET READING: fade the controls while reading------------------------*/
+// After a few seconds without scrolling, touching or moving the mouse, the toolbar,
+// the contents button and the page controls fade away; any of those brings them back.
+const uiIdleDelay = 2500;
+var uiIdleTimer = null;
+
+function uiMayFade() {
+    const root = document.documentElement;
+    const view = currentView();
+    if (view != 'office' && view != 'compline') return false;
+    if (navMenuIsOpen() || root.classList.contains('settings-open')) return false;
+    if (!document.getElementById('printOverlay').classList.contains('hidden')) return false;
+    // Not while the pointer or keyboard focus is on one of the controls
+    if (document.querySelector('nav.main-nav:hover, #navMenu:hover, #bookPager:hover')) return false;
+    const active = document.activeElement;
+    if (active && active.closest && active.closest('nav.main-nav, #navMenu, #bookPager') && active.matches(':focus-visible')) return false;
+    return true;
+}
+
+function showUI() {
+    document.documentElement.classList.remove('ui-faded');
+    clearTimeout(uiIdleTimer);
+    uiIdleTimer = setTimeout(function () {
+        if (uiMayFade()) document.documentElement.classList.add('ui-faded');
+        else showUI();
+    }, uiIdleDelay);
+}
+
+var uiLastPointer = null;
+window.addEventListener('scroll', showUI, { passive: true });
+document.addEventListener('wheel', showUI, { passive: true });
+document.addEventListener('touchstart', showUI, { passive: true });
+document.addEventListener('keydown', showUI);
+document.addEventListener('focusin', showUI);
+document.addEventListener('mousemove', function (e) {
+    // Ignore the tiny jitters of a resting hand
+    if (uiLastPointer && Math.abs(e.clientX - uiLastPointer[0]) + Math.abs(e.clientY - uiLastPointer[1]) < 6) return;
+    uiLastPointer = [e.clientX, e.clientY];
+    showUI();
+}, { passive: true });
+window.addEventListener('load', showUI);
