@@ -1,36 +1,15 @@
-# DW:DO — local edition (with embedded lessons)
+--- john-generated text ---
 
-A private, self-contained copy of the [DW:DO webapp](https://dwdo.uk/) — the Ordinariate's
-**Divine Worship: Daily Office** (Mattins, Evensong, Compline, Commonwealth Edition).
+# Daily Prayer
 
-This copy differs from the live site in two ways:
+[Live site](ttps://johnmilley.github.io/daily-office/office.html)
 
-1. **The scripture lessons are embedded in the page.** The live site links each First and
-   Second Lesson out to Bible Gateway. Here, the full text of every First and Second Lesson —
-   at both **Mattins and Evensong**, for every day of the liturgical year — is baked into the
-   app so it reads inline, with no network needed. The text is the **RSV Catholic Edition
-   (RSVCE)**, the same translation the live site links to.
-2. **Book-styled appearance.** The design follows the printed *Divine Worship: Daily Office*
-   (CTS Commonwealth Edition): white paper, burgundy-and-gold chrome, liturgical-red rubrics
-   with pilcrows, and centred small-caps headings. The dark theme is a "book at night" —
-   plum-black with gold and brick-rose accents. Lessons are printed as clean prose (verse
-   and chapter numerals are stripped at render time, so copied text is clean too).
-3. **The Hymnal.** The Texts view includes the traditional seasonal office hymns
-   (English Hymnal translations) plus a selection of common morning, evening and general
-   hymns — all public-domain texts (`site/jsdata/hymns.js`).
-4. **The Introduction daily.** The Sentences, Exhortation, Confession, Absolution and
-   Lord's Prayer open Mattins and Evensong every day (upstream showed them only on
-   Sundays and Solemnities).
-5. **Collapsible sections & PDF export.** Each section of the office folds up behind its
-   caption; the PDF button in the toolbar lays the page out for print (browser
-   "Save as PDF"), optionally appending chosen hymns. The same two-column layout is available
-   on screen under Settings > Reading.
-6. **King James Version.** A switch above each lesson (also in Settings) replaces the RSVCE
-   with the public-domain KJV, including the Apocrypha (`site/jsdata/lessonTextKJV.js`).
+This site is a digital representation of [the prayer book I use](https://www.ctsbooks.org/product/daily-office/).
 
-> ⚠️ **Keep this repository private.** The embedded lesson text is RSVCE, which is copyrighted
-> (© National Council of the Churches of Christ). This copy is for personal, local use only —
-> do not publish it or serve it publicly.
+ Inspired heavily by: [DW:DO](https://dwdo.uk/)
+
+
+--- AI generated text --- 
 
 ## Running it
 
