@@ -2,12 +2,13 @@
 
 # Daily Prayer
 
-[Live site](ttps://johnmilley.github.io/daily-office/office.html)
+[Live site](https://johnmilley.github.io/daily-office/office.html)
 
 This site is a digital representation of [the prayer book I use](https://www.ctsbooks.org/product/daily-office/).
 
  Inspired heavily by: [DW:DO](https://dwdo.uk/)
 
+---
 
 --- AI generated text --- 
 
