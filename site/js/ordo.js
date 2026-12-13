@@ -2,7 +2,7 @@
 var selectedOffice, ourCountry, today, ourDateD, ourTime, year, ourDate, ourOffice, ourOfficeTitle, eve;
 var lent, maundy, passion, advent1, ctk, nextAdvent1, christmas, easter, lessonsYear, ordoYear;
 // The version shown in Settings; also names the offline cache (see office.html)
-const appVersion = '3.14';
+const appVersion = '3.15';
 
 // The main calendar object of arrays that will hold the ordo
 var calendar = {};

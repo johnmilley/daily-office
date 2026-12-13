@@ -332,7 +332,8 @@ p.psalm span.pNumber {
 
 p.collect {
   margin-left: 1em;
-  line-height: 1.35;
+  font-size: 0.92em;
+  line-height: 1.2;
 }
 
 p.gloria {
@@ -1222,7 +1223,7 @@ html.book-flow p.liturgicalDay { margin: 0.1em 0; }
 html.book-flow p.psalm { margin-left: 1.5em; line-height: 1.32; }
 html.book-flow p.psalm span.pNumber { margin-left: -1.9em; padding-right: 0.6em; }
 html.book-flow p.gloria { margin-left: 1.5em; line-height: 1.32; }
-html.book-flow p.collect { margin-left: 0; line-height: 1.36; }
+html.book-flow p.collect { margin-left: 0; font-size: 1em; line-height: 1.36; }
 html.book-flow p.rubric { padding-top: 0.3em; }
 html.book-flow .speaker { width: 4.4em; padding-right: 0.5em; }
 html.book-flow p.speaker { width: auto; margin-bottom: 0; }
