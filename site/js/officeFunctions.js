@@ -928,14 +928,14 @@ function selectOffice(office) {
         showDivs(["liturgicalDay", "office"]);
     }
     // Go to the top
-    document.getElementById('navhead').scrollIntoView();
+    window.scrollTo(0, 0);
 }
 
 function doOffice() {
     if (ourOffice == 'c'){
         doCompline();
         showDivs(["liturgicalDay", "compline"]);
-        document.getElementById('navhead').scrollIntoView();
+        window.scrollTo(0, 0);
         dispatchEvent(new Event('load'));
         return;
     }
@@ -968,9 +968,8 @@ function doOffice() {
     //Apply priest/lay officiant setting
     checkOfficiantSetting();
     //Scroll back to top
-    document.getElementById('navhead').scrollIntoView();
+    window.scrollTo(0, 0);
     dispatchEvent(new Event('load')); // refire the load event to restore tab clicks
-    if (typeof focusRefresh == "function") focusRefresh(false);
 }
 
 function addComplineHeadings() {
@@ -1050,7 +1049,6 @@ function doCompline() {
     checkCaLangSetting();
     doResponsory("C8", "complineAnthem", "");
     dispatchEvent(new Event('load')); // refire the load event to restore tab clicks
-    if (typeof focusRefresh == "function") focusRefresh(false);
 }
 
 function doLitany(){

@@ -2,7 +2,7 @@
 var selectedOffice, ourCountry, today, ourDateD, ourTime, year, ourDate, ourOffice, ourOfficeTitle, eve;
 var lent, maundy, passion, advent1, ctk, nextAdvent1, christmas, easter, lessonsYear, ordoYear;
 // The version shown in Settings; also names the offline cache (see office.html)
-const appVersion = '3.12';
+const appVersion = '3.13';
 
 // The main calendar object of arrays that will hold the ordo
 var calendar = {};
@@ -34,7 +34,7 @@ const defaultFontsize = 20, minFontsize = 14, maxFontsize = 36;
 const defaultSettings = {opriest: false, country: 'ENG', co_prayer: false,
     fontsize: defaultFontsize, theme: 'auto', m_dm: false, e_dm: false, c_dm: false,
     a_m: false, a_e: false, ca_latin: false, c_time: 9, eve_time: 6, cal_show: false,
-    kjv: false, book_layout: false, layout: 'focus', fade_ui: true};
+    kjv: false, book_layout: false, layout: 'scroll', fade_ui: true};
 var settings = Object.assign({}, defaultSettings);
 
 getSettingsFromCookies(true);
@@ -120,7 +120,6 @@ function showDivs(divsToShow){
     const isOffice = divsToShow.includes("office") || divsToShow.includes("compline");
     document.documentElement.dataset.view = isOffice ? "office" : "other";
     updateBookPager(true);
-    if (typeof focusRefresh == "function") focusRefresh(true);
 }
 
 function showButton(button, show=true){
@@ -145,7 +144,7 @@ function resetToolbar(showtodaybutton = false){
     let element = document.getElementById('main-nav');
     element.classList.remove("stickynav");
     // Scroll back to top
-    document.getElementById('navhead').scrollIntoView();
+    window.scrollTo(0, 0);
 }
 
 function toolbarReturn(){
@@ -157,7 +156,7 @@ function toolbarReturn(){
     let element = document.getElementById('main-nav');
     element.classList.add("stickynav");
     // Go back to top
-    document.getElementById('navhead').scrollIntoView();
+    window.scrollTo(0, 0);
 }
 
 function showView(view){
@@ -224,6 +223,8 @@ function getSettingsFromCookies(first=false){
     if (!/(^|;\s*)layout=/.test(document.cookie) && settings.book_layout) {
         settings.layout = 'book';
     }
+    // Readers who had the former Focus layout get the continuous page
+    if (settings.layout == 'focus') settings.layout = 'scroll';
     // Migrate the old small default font size up to the new default
     if (Number(settings.fontsize) > 0 && Number(settings.fontsize) < 20) {
         settings.fontsize = 20;
@@ -262,14 +263,35 @@ const bookWidth = window.matchMedia("(min-width: 900px)");
 var bookPage = 0, bookPrinting = false;
 
 function checkLayoutSetting() {
-    const wide = bookWidth.matches;
-    const useBook = bookPrinting || (settings.layout == 'book' && wide);
-    // Focus is the default, and what "Two pages" falls back to on a narrow screen
-    const useFocus = !bookPrinting && (settings.layout == 'focus' || (settings.layout == 'book' && !wide));
+    // "Two pages" falls back to the continuous page on a narrow screen
+    const useBook = bookPrinting || (settings.layout == 'book' && bookWidth.matches);
     document.documentElement.classList.toggle("book-flow", useBook);
-    document.documentElement.classList.toggle("focus-mode", useFocus);
     updateBookPager();
-    if (typeof applyFocus == "function") { applyFocus(); showLayoutSetting(); }
+    showLayoutSetting();
+}
+
+function setLayout(layout) {
+    // Switching between layouts keeps the reader's place
+    const headings = navMenuHeadings();
+    const here = headings[currentHeadingIndex(headings)];
+    settings.layout = layout;
+    setCookie('layout');
+    checkLayoutSetting();
+    if (!here) return;
+    if (bookIsPaged()) goToBookPage(headingPage(here));
+    else here.scrollIntoView({ block: 'start' });
+}
+
+function showLayoutSetting() {
+    const hints = {
+        scroll: 'The whole office on one long page.',
+        book: 'Two columns, page by page, as printed. Needs a wider screen; narrower screens use Continuous.'
+    };
+    document.querySelectorAll('#layoutChoice button').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.dataset.layout == settings.layout ? 'true' : 'false');
+    });
+    const hint = document.getElementById('layoutHint');
+    if (hint) hint.textContent = hints[settings.layout] || '';
 }
 
 function bookIsPaged() {
@@ -322,8 +344,9 @@ document.addEventListener("keydown", (e) => {
     if (!document.getElementById("navMenuPanel").classList.contains("hidden")) return;
     if (document.documentElement.classList.contains("settings-open")) return;
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
-    const forward = ["ArrowRight", "PageDown", " "].includes(e.key);
-    const back = ["ArrowLeft", "PageUp"].includes(e.key);
+    const letter = e.repeat ? "" : e.key.toLowerCase();   // N and P turn one page per press
+    const forward = ["ArrowRight", "PageDown", " "].includes(e.key) || letter == "n";
+    const back = ["ArrowLeft", "PageUp"].includes(e.key) || letter == "p";
     if (e.key == "Home") { e.preventDefault(); goToBookPage(0); }
     if (forward || back) { e.preventDefault(); turnBookPage(forward ? 1 : -1); }
 });
