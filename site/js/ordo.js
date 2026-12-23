@@ -2,7 +2,7 @@
 var selectedOffice, ourCountry, today, ourDateD, ourTime, year, ourDate, ourOffice, ourOfficeTitle, eve;
 var lent, maundy, passion, advent1, ctk, nextAdvent1, christmas, easter, lessonsYear, ordoYear;
 // The version shown in Settings; also names the offline cache (see office.html)
-const appVersion = '3.15';
+const appVersion = '3.16';
 
 // The main calendar object of arrays that will hold the ordo
 var calendar = {};
@@ -34,7 +34,7 @@ const defaultFontsize = 20, minFontsize = 14, maxFontsize = 36;
 const defaultSettings = {opriest: false, country: 'ENG', co_prayer: false,
     fontsize: defaultFontsize, theme: 'auto', m_dm: false, e_dm: false, c_dm: false,
     a_m: false, a_e: false, ca_latin: false, c_time: 9, eve_time: 6, cal_show: false,
-    kjv: false, book_layout: false, layout: 'scroll', fade_ui: true};
+    kjv: false, book_layout: false, layout: 'scroll'};
 var settings = Object.assign({}, defaultSettings);
 
 getSettingsFromCookies(true);
@@ -489,7 +489,6 @@ function doSetting(item,type){
     setCookie(item);
     checkSettings();
     if (item == 'kjv') {applyBibleVersion();}
-    if (item == 'fade_ui' && typeof showUI == "function") {showUI();}
     // These change the office text itself, so rebuild it in place
     if (['a_m', 'a_e', 'co_prayer'].includes(item) && document.documentElement.dataset.view == 'office' && ourOffice != 'c') {
         const y = window.scrollY;
